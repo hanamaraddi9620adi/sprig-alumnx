@@ -61,6 +61,12 @@ Run `npm test` for retrieval, context, feedback, ranking and simulated tool case
 
 ## Deploy
 
+### Verify production from a clean checkout
+
+With Node.js 24, run `node tests/verify-live.mjs --baseline` before enabling Gemini. After activation, use `node tests/verify-live.mjs --live`. Both modes call the public Sprig app with synthetic data. They need no local credentials or package installation. Live mode sends three guide questions that may consume model credits. It checks source sentences, provider token counts and estimated costs, and fails on a local fallback. Both modes also check the public PDF, a missing policy, two job searches and a city follow-up.
+
+### Build and deploy
+
 Run `npm run build` and deploy the repository root as a Vite project on Vercel with Node.js 24. Set ALUMNX_MCP_URL as a sensitive production variable before deployment. The output directory is `dist`. The [function configuration](vercel.json) bundles the generated model with the Node function. A static host alone cannot serve the API. After deploying, run both searches and a cited question on the public URL. To regenerate the diagram, run `node docs/diagram.js`.
 
 Built with AI coding assistance for the Alumnx AI Labs FDE Talent Hunt. This independent project does not represent Alumnx.
