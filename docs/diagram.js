@@ -78,7 +78,7 @@ text(
   "#fff",
   700,
 );
-text(60, 205, "01    BROWSER", 19, green, 700);
+text(60, 205, "01    CHAT & ANSWERS", 19, green, 700);
 text(
   573,
   205,
@@ -112,18 +112,15 @@ box(
   mint,
 );
 box(569, 410, 465, "Knowledge search", [
-  "MiniLM vectors + keyword evidence",
-  "and rules for dates, fees and eligibility.",
+  "Select up to 3 passages by topic,",
+  "MiniLM similarity and keyword overlap.",
 ]);
 box(
   1095,
   410,
   450,
   "Alumnx knowledge base",
-  [
-    "42 reviewed passages with section IDs.",
-    "Build once, embed with ONNX Runtime.",
-  ],
+  ["42 passages, each tagged by section.", "Scan 384-D vectors in memory."],
   blue,
 );
 box(569, 590, 465, "Job search", [
@@ -157,10 +154,10 @@ box(
   569,
   770,
   465,
-  "Assemble reply",
+  "Check evidence or job results",
   [
-    "Use a supported passage or abstain.",
-    "Show a retry message on tool failure.",
+    "Check IDs and exact text or abstain.",
+    "Show a retry if a jobs tool fails.",
   ],
   amber,
 );
@@ -169,8 +166,8 @@ box(55, 958, 450, "Local chat history", [
   "in this browser. Delete by conversation.",
 ]);
 box(569, 958, 465, "Measure each turn", [
-  "WordPiece counts by stage, latency,",
-  "category and model cost ($0 per call).",
+  "Track latency, local text volumes and",
+  "Gemini usage at standard token rates.",
 ]);
 box(
   1095,
@@ -192,17 +189,28 @@ arrow("M1095 465H1034", 1034, 465, 90);
 arrow("M1034 648H1095", 1095, 648, -90);
 arrow("M1320 704V770", 1320, 770);
 arrow("M1095 827H1034", 1034, 827, 90);
-arrow("M609 524V549H535V728H610V770", 610, 770);
+box(
+  55,
+  590,
+  450,
+  "Gemini 3.1 Flash-Lite",
+  [
+    "Compose a cited reply from guide text.",
+    "No key? Serve the local passage.",
+  ],
+  mint,
+);
+arrow("M609 524V550H280V590", 280, 590);
+arrow("M280 704V732H610V770", 610, 770);
 arrow("M569 827H505", 505, 827, 90);
 arrow("M280 884V958", 280, 958);
 arrow("M801 884V958", 801, 958);
 arrow("M505 1015H569", 569, 1015, -90);
 arrow("M1034 1015H1095", 1095, 1015, -90);
-text(1110, 301, "The private MCP URL stays in", 23, muted, 600);
-text(1110, 332, "the server environment.", 23, muted, 600);
-text(60, 604, "Privacy boundary", 24, green, 700);
-text(60, 644, "No original résumé, contact details or", 21, muted);
-text(60, 673, "raw document text enter the job query.", 21, muted);
+text(1110, 319, "The private MCP URL stays in", 23, muted, 600);
+text(1110, 349, "the server environment.", 23, muted, 600);
+text(1110, 255, "Gemini never receives job results", 21, muted, 600);
+text(1110, 280, "or the reviewed profile.", 21, muted, 600);
 text(815, 387, "Question", 18, muted, 600);
 text(962, 555, "Jobs", 18, muted, 600);
 rect(55, 1127, 1490, 70, green, 15);
@@ -210,7 +218,7 @@ text(82, 1172, "Hanamaraddi Kanakannavar", 23, "white", 700);
 text(
   1510,
   1172,
-  "sprig-alumnx.vercel.app     /     React   ·   Vite   ·   Node.js   ·   MiniLM   ·   MCP",
+  "sprig-alumnx.vercel.app     /     React   ·   Vite   ·   Node.js   ·   MiniLM   ·   Gemini   ·   MCP",
   22,
   "#e0f4d5",
   500,

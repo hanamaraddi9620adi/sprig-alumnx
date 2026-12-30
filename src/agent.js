@@ -3,6 +3,7 @@ import { embed, pieces, dot } from "./encoder.js";
 import { facts } from "./knowledge.js";
 import { session } from "./mcp.js";
 import { parseJobs, rank, queryPlan } from "./jobs.js";
+import { generateGuide } from "./gemini.js";
 
 const { topics, anchors } = JSON.parse(
   fs.readFileSync("model/index.json", "utf8"),
@@ -287,7 +288,19 @@ export function retrieve(q, vec, last) {
     prevCategory === "Founder"
   )
     return reply(4);
-  const keys = words(s).filter((w) => !stop.has(w));
+  const { candidates, keys } = scorePassages(s, vec);
+  const c = candidates[0];
+  if (
+    c.similarity > 0.58 ||
+    (c.overlap &&
+      c.score > 0.47 &&
+      c.overlap >= Math.min(2, Math.ceil(keys.length / 3)))
+  )
+    return reply(c.i);
+}
+
+function scorePassages(s, vec) {
+  const keys = [...new Set(words(s).filter((w) => !stop.has(w)))];
   const candidates = facts
     .map((f, i) => {
       const similarity = dot(vec, topics[i]);
@@ -300,18 +313,22 @@ export function retrieve(q, vec, last) {
       };
     })
     .sort((a, b) => b.score - a.score);
-  const c = candidates[0];
-  if (
-    c.similarity > 0.58 ||
-    (c.overlap &&
-      c.score > 0.47 &&
-      c.overlap >= Math.min(2, Math.ceil(keys.length / 3)))
-  )
-    return reply(c.i);
+  return { candidates, keys };
+}
+
+function evidence(q, vec, primary) {
+  const { candidates } = scorePassages(q, vec);
+  const others = candidates.filter(
+    (c) =>
+      c.i !== primary.id &&
+      (c.similarity > 0.58 || (c.overlap >= 2 && c.score > 0.55)),
+  );
+  return [primary, ...others.slice(0, 2).map((c) => reply(c.i))];
 }
 export async function answer(
   { q, profile, prior = {}, city = "" },
   connect = session,
+  { key = process.env.GEMINI_API_KEY, request } = {},
 ) {
   const start = Date.now();
   const { vec, tokens } = await embed(q);
@@ -408,10 +425,41 @@ export async function answer(
       category: "Unanswered",
       text: unknown,
     };
+  let cost = 0;
+  let engine;
   const stages = [
     ["MiniLM · intent & sentiment", tokens, 0],
     [stage, toolIn, toolOut],
-    ["Answer text", 0, pieces(result.text).length],
   ];
-  return { ...result, stages, ms: Date.now() - start, sentiment, cost: 0 };
+  if (stage === "Knowledge retrieval" && result.section) {
+    engine = "Guide";
+    // Preserve hand-written caveats for conflicting dates and other special cases.
+    const canonical = facts[result.id]?.text === result.text;
+    const sensitive =
+      /@|https?:|\b(?:\d[ .()-]*){9,}|résumé|\bresume\b|api[_ -]?key|password/i.test(
+        q,
+      );
+    if (key && canonical && !sensitive) {
+      try {
+        const { result: checked, usage } = await generateGuide(
+          {
+            question: q,
+            topic: facts[prior.id]?.category,
+            passages: evidence(q, vec, result),
+          },
+          key,
+          request,
+        );
+        result = checked;
+        cost = usage.cost;
+        engine = "Gemini 3.1 Flash-Lite";
+        if (cost !== null) stages.push([engine, usage.input, usage.output]);
+      } catch {
+        engine = "Guide fallback";
+        cost = null;
+      }
+    }
+  }
+  stages.push(["Answer text", 0, pieces(result.text).length]);
+  return { ...result, stages, ms: Date.now() - start, sentiment, cost, engine };
 }

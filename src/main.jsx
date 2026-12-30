@@ -82,6 +82,11 @@ const sum = (xs, f) => xs.reduce((n, x) => n + f(x), 0);
 const stats = (turns) => turns.flatMap((t) => t.stages);
 const count = (t, i) => sum(stats(t), (s) => s[i]);
 const tokens = (t) => count(t, 1) + count(t, 2);
+const costLabel = (turns) => {
+  if (turns.some((t) => t.cost === null)) return "Cost unknown";
+  const total = sum(turns, (t) => t.cost || 0);
+  return total ? "~$" + total.toFixed(7).replace(/0+$/, "") : "$0.00";
+};
 const storeKey = "sprig.v1";
 function restore() {
   try {
@@ -104,7 +109,7 @@ function Usage({ turns }) {
     <>
       <div className="usageTotal">
         <span>{tokens(turns).toLocaleString()} tokens</span>
-        <strong>$0.00</strong>
+        <strong>{costLabel(turns)}</strong>
       </div>
       <table>
         <thead>
@@ -133,10 +138,10 @@ function Usage({ turns }) {
         </tbody>
       </table>
       <p className="note">
-        MiniLM input includes special tokens. Tool and answer text use the same
-        WordPiece tokenizer for comparison. These are text volumes, not billed
-        generation. Local inference costs $0 in model fees. Hosting and any
-        internal portal costs are excluded.
+        Only the Gemini row contributes to estimated model cost. Its output
+        includes thinking tokens. Other rows count local WordPiece tokens for
+        comparison. Hosting and portal charges are excluded. Missing provider
+        usage makes the cost unknown.
       </p>
     </>
   );
@@ -193,7 +198,7 @@ function Dashboard({ chats, open, back }) {
                 : "—",
             ],
             [Activity, "Tokens", tokens(turns).toLocaleString()],
-            [Coins, "Model cost", "$0.00"],
+            [Coins, "Est. model cost", costLabel(turns)],
           ].map(([Icon, label, value]) => (
             <section key={label}>
               <span>
@@ -351,7 +356,24 @@ function Turn({ t, rate, modal }) {
       <div className="response">
         <img src="/mark.svg" alt="Sprig" />
         <div className="bubble">
-          <p>{t.text}</p>
+          {(t.citations || [t]).map((part, i) => (
+            <div key={i} className="claim">
+              <p>{part.text}</p>
+              {part.section && (
+                <a
+                  className="source"
+                  href={source}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <BookOpen size={14} />
+                  Alumnx guide · §{part.section}
+                  {part.id != null && " · #" + part.id}
+                  <ArrowUpRight size={13} />
+                </a>
+              )}
+            </div>
+          ))}
           {t.profile && (
             <details className="profile">
               <summary>
@@ -367,21 +389,10 @@ function Turn({ t, rate, modal }) {
               Open Alumnx Jobs ↗
             </a>
           )}
-          {t.section && (
-            <a
-              className="source"
-              href={source}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <BookOpen size={14} />
-              Alumnx guide · §{t.section}
-              <ArrowUpRight size={13} />
-            </a>
-          )}
           <div className="meta">
             <button onClick={() => modal({ kind: "Query usage", turns: [t] })}>
-              <Activity size={13} /> {tokens([t])} tokens · $0
+              <Activity size={13} /> {t.engine && t.engine + " · "}
+              {tokens([t])} tokens · {costLabel([t])}
             </button>
             <small>{times(t.at)}</small>
           </div>
@@ -646,7 +657,7 @@ export function App() {
             <Activity size={16} />
             <span>{tokens(turns).toLocaleString()} tokens</span>
             <i />
-            $0.00
+            {costLabel(turns)}
           </button>
           <button
             className="mobile"
@@ -836,10 +847,11 @@ export function App() {
                   your conversations.
                 </p>
                 <p>
-                  Questions go to the Sprig server for processing. Files stay on
-                  your device. Only a reviewed skills summary or a job keyword
-                  goes to Alumnx Jobs. Never enter passwords or private contact
-                  information.
+                  Questions go to the Sprig server. When Gemini is enabled,
+                  Google receives the guide question, prior topic and up to
+                  three guide passages. Files stay on your device. Only a
+                  reviewed skills summary or a job keyword goes to Alumnx Jobs.
+                  Never enter passwords or private contact information.
                 </p>
               </>
             )}

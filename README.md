@@ -31,6 +31,8 @@ For live jobs, sign in to [Alumnx Jobs](https://alumnx.com/jobs), select **Conne
 
 ## Architecture
 
+[Read the two-page architecture review](public/Sprig-Architecture.pdf) for the full flowchart, runtime prompt, passage boundaries and cost calculation.
+
 ![Flow from chat through retrieval or job search to usage and feedback](docs/architecture.png)
 
 | Component | Decision and trade-off |
@@ -38,13 +40,20 @@ For live jobs, sign in to [Alumnx Jobs](https://alumnx.com/jobs), select **Conne
 | [React client](src/main.jsx) | Browser storage keeps named threads, structured profiles, replies and ratings across reloads. Clearing the site data removes them. Use a private device. |
 | [Document reader](src/files.js) | PDF.js reads up to ten text pages. DOCX extraction reads the main XML document. Files are limited to 5 MB. Images, scanned PDFs and legacy DOC files need conversion. Only use your own or fictional data. |
 | [Node endpoint](api/chat.js) | Validates profiles, checks origin and request size, and limits requests per instance. The raw attachment stays on the device. Typed chat, selected context and the reviewed profile go to the server. |
-| [Retrieval](src/agent.js) | ONNX Runtime embeds the question. Rules handle explicit topics and short follow-ups. Cosine similarity and keyword evidence rank 42 passages. Returning stored answers keeps fees and dates reproducible. Ambiguous questions can still select the wrong topic. Refresh [the passages](src/knowledge.js) and rebuild when the guide changes. |
+| [Retrieval](src/agent.js) | Topic rules, MiniLM similarity and keyword overlap select up to three passages. Each of the 42 [guide records](src/knowledge.js) holds one question through its last condition or exception. A new question or curriculum week begins another record without sliding overlap. Record 6 keeps both Accelerator prices and their benefits together. Record 7 starts eligibility. A full scan of 42 normalized 384-dimensional vectors in memory avoids a database round trip. Rebuild the JSON index after edits. |
+| [Gemini 3.1 Flash-Lite](src/gemini.js) | For supported guide questions, the server sends only the prompt, question, previous topic and selected passages. Gemini assembles a short answer using cited sentences. Node validates every sentence and ID against the retrieved text before linking the source. This preserves numbers and dates but cannot guarantee relevance. Unsupported or malformed answers produce an explicit abstention. |
 | [MCP client](src/mcp.js) | Only search_jobs_by_keyword and search_jobs_by_resume are allowed. Alumnx receives a search term or a summary of degree, experience and recognized skills. The connector is server-only. |
 | [Ranking](src/jobs.js) | Deduplicate portal links and rerank up to 16 candidates. Skill coverage contributes up to 55 points. Meeting the experience minimum adds 18 and falling short subtracts 42. A location match adds 30. Source order adds 12 divided by rank. Show up to eight cards. City follow-ups filter the previous cards. Results depend on portal availability and the skill dictionary. |
 
+### Enable the guide model
+
+Set `GEMINI_API_KEY` in the ignored local environment file or as a sensitive server variable on Vercel. Restart or redeploy after configuration. Keep the key out of browser variables and version control. Check the provider quota and budget before enabling public calls. Only one generation attempt is made per eligible question, with an eight-second timeout. Job searches, missing evidence, greetings and special caveats bypass the model. Without a key, Sprig returns the cited local record. During a provider outage it labels this route **Guide fallback**. Avoid putting personal details in questions.
+
+The [system prompt and validation](src/gemini.js) are tested with [simulated Gemini responses](tests/gemini.test.js). To verify a configured deployment, compare the two Accelerator plans and check for a Gemini usage row and the citation to §3.1, record 6. A question about refunds should abstain without a model call.
+
 ### Measurement and evaluation
 
-MiniLM input includes special tokens. Tool arguments, returned text and reply prose use the same WordPiece vocabulary for volume comparisons. Embeddings produce vectors. There is no paid generation call. The displayed $0 model charge excludes server compute, hosting and network costs. Open analytics to inspect the per-stage sums and question categories.
+Local stages count WordPiece text volume. Only Gemini usage metadata contributes to estimated model cost. At [standard text rates](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite), 500 input tokens × $0.25 per million plus 150 output tokens (including thinking) × $1.50 per million gives **$0.00035**. This illustrative estimate excludes hosting, network costs and credits. A skipped call costs $0 in Gemini fees. Missing provider usage displays as unknown. Analytics include per-stage totals and question categories.
 
 Human satisfaction is the share of explicit ratings marked Happy. For unrated turns, the classifier uses sentiment examples, wording and previous context. A later user reaction can supply evidence about an earlier answer. Estimates stay separate from human ratings and are uncertain when the learner gives no signal.
 

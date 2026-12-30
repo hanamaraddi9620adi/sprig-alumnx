@@ -6,7 +6,10 @@ export default defineConfig(({ mode }) => ({
     {
       name: "local-api",
       async configureServer(server) {
-        Object.assign(process.env, loadEnv(mode, process.cwd(), "ALUMNX_"));
+        Object.assign(
+          process.env,
+          loadEnv(mode, process.cwd(), ["ALUMNX_", "GEMINI_"]),
+        );
         const { default: handler } = await import("./api/chat.js");
         server.middlewares.use("/api/chat", async (req, res) => {
           res.status = (c) => {

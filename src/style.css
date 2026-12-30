@@ -560,6 +560,7 @@ header small {
   min-width: 195px;
 }
 .meta {
+  flex-wrap: wrap;
   justify-content: space-between;
   margin-top: 11px;
   gap: 18px;
@@ -570,6 +571,7 @@ header small {
   font-size: 11px;
 }
 .meta button {
+  flex-wrap: wrap;
   gap: 4px;
 }
 .source,
@@ -579,6 +581,9 @@ header small {
   font-size: 13px;
   color: var(--pine);
   font-weight: 650;
+}
+.claim + .claim {
+  margin-top: 16px;
 }
 .source {
   gap: 6px;
